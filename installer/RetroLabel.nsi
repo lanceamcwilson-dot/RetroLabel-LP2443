@@ -1,8 +1,8 @@
 ; NSIS installer for RetroLabel LP2443 (Windows 10/11 x64)
-; Build:  makensis /DVERSION=2.0.0 /DSRCDIR=<publish dir> installer\RetroLabel.nsi
+; Build:  makensis /DVERSION=2.0.1 /DSRCDIR=<publish dir> installer\RetroLabel.nsi
 Unicode true
 !ifndef VERSION
-  !define VERSION "2.0.0"
+  !define VERSION "2.0.1"
 !endif
 !ifndef SRCDIR
   !error "Pass /DSRCDIR=<self-contained publish folder>"
@@ -61,6 +61,8 @@ Section "${APP} (required)" SecMain
   File "..\README.md"
   File "..\LICENSE"
   File "..\THIRD-PARTY-NOTICES.md"
+  ; Scheduled task that lets the app restart a stuck USB adapter (software unplug/replug) without a UAC prompt
+  ExecWait '"$INSTDIR\${EXE}" --register-reset-task'
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateDirectory "$SMPROGRAMS\${APP}"
   CreateShortcut "$SMPROGRAMS\${APP}\${APP}.lnk" "$INSTDIR\${EXE}"
@@ -99,6 +101,9 @@ Section "Uninstall"
   ExecWait '"$SYSDIR\taskkill.exe" /F /IM ${EXE}'
   Sleep 800
   ExecWait '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${APP} (phone printing)"'
+  ExecWait '"$SYSDIR\schtasks.exe" /Delete /TN "\RetroLabel\Reset USB adapter" /F'
+  ReadEnvStr $0 PROGRAMDATA
+  RMDir /r "$0\RetroLabel"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "RetroLabel"
   Delete "$DESKTOP\${APP}.lnk"
   RMDir /r "$SMPROGRAMS\${APP}"

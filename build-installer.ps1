@@ -4,7 +4,7 @@
     Output: dist\RetroLabel-Setup-<version>-x64.exe                                                         #>
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot; Set-Location $root
-$version = '2.0.0'
+$version = '2.0.1'
 Write-Host '== 1/4 Self-tests (PDF render, EPL2, queue, phone security)'
 dotnet run --project tests/LabelPrinter.SelfTest -c Release
 if ($LASTEXITCODE -ne 0) { throw 'Self-tests failed; not building an installer.' }

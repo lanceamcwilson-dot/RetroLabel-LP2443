@@ -73,12 +73,66 @@ class Program
         Devices();
         Console.WriteLine("\n[6] Job queue (file backend)");
         await Jobs();
+        Console.WriteLine("\n[6b] Direct USB: automatic adapter recovery");
+        UsbRecovery();
         Console.WriteLine("\n[7] HTTP: desktop UI server + phone server");
         await Http();
 
         Console.WriteLine($"\n{T.Pass} passed, {T.Fail} failed");
         try { Directory.Delete(tmp, true); } catch { }
         return T.Fail == 0 ? 0 : 1;
+    }
+
+    sealed class FakeUsb : IUsbIo
+    {
+        public Queue<Func<Exception?>> Writes = new();
+        public List<string> Calls = new();
+        public bool Abort; public bool DeviceGoneAfterReplug;
+        public UsbPrinterDevice Resolve(string p) { Calls.Add("resolve"); if (DeviceGoneAfterReplug && Calls.Contains("replug")) throw new PrintException("No USB printer adapter found."); return new UsbPrinterDevice("\\\\?\\usb#fake", "Fake IEEE-1284 Controller", "MFG:Zebra;", true); }
+        public void Write(string path, byte[] d) { Calls.Add("write"); var f = Writes.Count > 0 ? Writes.Dequeue() : () => null; var e = f(); if (e != null) throw e; }
+        public LptStatus? Status(string path) => new LptStatus(0x18);
+        public bool SoftReset(string path) { Calls.Add("soft"); return true; }
+        public string Replug(string p) { Calls.Add("replug"); return "ok"; }
+        public bool AbortRequested => Abort;
+        public void BeginJob() { }
+    }
+
+    static void UsbRecovery()
+    {
+        var st = new AppSettings { Backend = BackendKind.DirectUsb };
+        var epl = new byte[1000];
+        static Exception Gen(long sent = 0) => new UsbWriteException(UsbFault.WriteError, sent, "Writing to the printer failed: A device attached to the system is not functioning.");
+        static Exception Stall(long sent = 0) => new UsbWriteException(UsbFault.Stalled, sent, "The printer stopped accepting data (timed out).");
+
+        var a = new FakeUsb(); a.Writes.Enqueue(() => Gen());
+        var ra = new DirectUsbBackend(a).SendRawEpl(st, "t", epl);
+        T.Check("usb: device-not-functioning -> soft reset -> retried and printed", a.Calls.Count(c => c == "write") == 2 && a.Calls.Contains("soft") && !a.Calls.Contains("replug") && ra.Note.Contains("after resetting the adapter"), string.Join(",", a.Calls) + " | " + ra.Note);
+
+        var b = new FakeUsb(); b.Writes.Enqueue(() => Gen()); b.Writes.Enqueue(() => Stall());
+        var rb = new DirectUsbBackend(b).SendRawEpl(st, "t", epl);
+        T.Check("usb: still stuck after soft reset -> software replug -> printed (today's failure)", b.Calls.Count(c => c == "write") == 3 && b.Calls.Contains("replug") && rb.Note.Contains("restarting the USB adapter"), string.Join(",", b.Calls));
+
+        var c = new FakeUsb(); for (int i = 0; i < 5; i++) c.Writes.Enqueue(() => Gen());
+        try { new DirectUsbBackend(c).SendRawEpl(st, "t", epl); T.Check("usb: gives up after 3 attempts", false); }
+        catch (PrintException e) { T.Check("usb: gives up after 3 attempts with a clear message", c.Calls.Count(x => x == "write") == 3 && e.Message.Contains("even after"), e.Full); }
+
+        var d = new FakeUsb(); d.Writes.Enqueue(() => Stall(sent: 8192));
+        try { new DirectUsbBackend(d).SendRawEpl(st, "t", epl); T.Check("usb: partial label is never resent", false); }
+        catch (PrintException e) { T.Check("usb: partial label is never resent (no double/merged print)", d.Calls.Count(x => x == "write") == 1 && d.Calls.Contains("soft") && e.Full.Contains("off and on"), e.Full); }
+
+        var f = new FakeUsb(); f.Writes.Enqueue(() => new UsbWriteException(UsbFault.Busy, 0, "Could not open the USB printer (error 32)."));
+        try { new DirectUsbBackend(f).SendRawEpl(st, "t", epl); T.Check("usb: busy is not 'recovered'", false); }
+        catch (UsbWriteException) { T.Check("usb: port busy (another program) is reported, adapter left alone", !f.Calls.Contains("soft")); }
+
+        var g = new FakeUsb { Abort = true }; g.Writes.Enqueue(() => Gen());
+        try { new DirectUsbBackend(g).SendRawEpl(st, "t", epl); T.Check("usb: Stop during recovery", false); }
+        catch (PrintException e) { T.Check("usb: Stop pressed during recovery stops retrying", g.Calls.Count(x => x == "write") == 1 && e.Message.Contains("Stopped")); }
+
+        var h = new FakeUsb { DeviceGoneAfterReplug = true }; h.Writes.Enqueue(() => Gen()); h.Writes.Enqueue(() => Gen());
+        try { new DirectUsbBackend(h).SendRawEpl(st, "t", epl); T.Check("usb: adapter missing after replug", false); }
+        catch (PrintException e) { T.Check("usb: adapter not back after replug -> clear message", e.Message.Contains("hasn't found it again"), e.Full); }
+
+        T.Check("usb: port status decoding", new LptStatus(0x18).Problem == null && new LptStatus(0x38).Problem!.Contains("out of labels") && new LptStatus(0x10).Problem!.Contains("error") && new LptStatus(0x08).Problem!.Contains("offline"));
     }
 
     static void Compose()

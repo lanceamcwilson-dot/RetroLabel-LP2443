@@ -16,6 +16,11 @@ static class Program
     [STAThread]
     static int Main(string[] args)
     {
+        // Elevated helper modes (scheduled task / installer). Handled first: they run as SYSTEM or admin, with no UI.
+        if (args.Contains(LabelPrinter.Core.Printing.AdapterReset.ResetArg)) return LabelPrinter.Core.Printing.AdapterReset.RunElevated();
+        if (args.Contains(LabelPrinter.Core.Printing.AdapterReset.RegisterArg)) return LabelPrinter.Core.Printing.AdapterReset.RegisterTask();
+        if (args.Contains(LabelPrinter.Core.Printing.AdapterReset.UnregisterArg)) return LabelPrinter.Core.Printing.AdapterReset.UnregisterTask();
+
         if (args.Contains("--diagnose"))
         {
             AttachConsole(-1);

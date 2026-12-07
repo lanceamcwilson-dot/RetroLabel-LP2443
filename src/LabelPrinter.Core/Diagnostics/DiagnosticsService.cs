@@ -163,7 +163,7 @@ public static class DiagnosticsService
 
 public static class AppInfo
 {
-    public const string Version = "2.0.0";
+    public const string Version = "2.0.1";
     public const string Name = "RetroLabel LP2443";
     public const string Repo = "lanceamcwilson-dot/retrolabel-lp2443";
     public const string Disclaimer = "Works with Zebra/Eltron LP 2443 and other EPL2 printers. Not affiliated with or endorsed by Zebra Technologies.";
