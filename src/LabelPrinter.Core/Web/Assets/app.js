@@ -368,4 +368,42 @@ async function poll() {
   finally { busy = false; }
 }
 setInterval(poll, 1500); poll();
+
+// ---------- eBay profit calculator (all local; nothing is sent anywhere) ----------
+(() => {
+  const SALE = ['eb_price', 'eb_ship', 'eb_label', 'eb_cost', 'eb_other', 'eb_tax'];
+  const RATES = { eb_fvf: 13.6, eb_ad: 0 };
+  const KEY = 'retrolabel.ebay';
+  const num = (id) => { const v = parseFloat($(id).value); return isFinite(v) && v > 0 ? v : 0; };
+  const money = (v) => (v < 0 ? '−$' : '$') + Math.abs(v).toFixed(2);
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { saved = {}; }
+  for (const id of SALE) $(id).value = saved[id] ?? '';
+  for (const [id, def] of Object.entries(RATES)) $(id).value = saved[id] ?? def;
+  function calc() {
+    const price = num('eb_price'), ship = num('eb_ship');
+    const sale = price + ship;
+    const total = sale * (1 + num('eb_tax') / 100);
+    const fvf = total * num('eb_fvf') / 100;
+    const per = sale > 0 ? (total > 10 ? 0.40 : 0.30) : 0;
+    const ad = sale * num('eb_ad') / 100;
+    const payout = sale - fvf - per - ad;          // tax goes to the state, not to you
+    const costs = num('eb_label') + num('eb_cost') + num('eb_other');
+    const profit = payout - costs;
+    $('eo_total').textContent = money(total);
+    $('eo_fvf').textContent = money(-fvf);
+    $('eo_per').textContent = money(-per);
+    $('eo_ad').textContent = money(-ad);
+    $('eo_payout').textContent = money(payout);
+    $('eo_costs').textContent = money(-costs);
+    $('eo_profit').textContent = money(profit);
+    $('eo_profit').className = profit > 0 ? 'pos' : profit < 0 ? 'neg' : '';
+    $('eo_margin').textContent = sale > 0 ? (profit / sale * 100).toFixed(1) + '%' : '–';
+    const s = {}; for (const id of [...SALE, ...Object.keys(RATES)]) s[id] = $(id).value;
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { }
+  }
+  for (const id of [...SALE, ...Object.keys(RATES)]) $(id).addEventListener('input', calc);
+  $('ebClear').onclick = () => { for (const id of SALE) $(id).value = ''; calc(); $('eb_price').focus(); };
+  calc();
+})();
 })();

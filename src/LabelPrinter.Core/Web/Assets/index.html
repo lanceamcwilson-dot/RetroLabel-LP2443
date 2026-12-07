@@ -12,6 +12,7 @@
   <div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="2" width="18" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 7h10M7 11h6M7 15h10" stroke="currentColor" stroke-width="2"/></svg><span>RetroLabel</span><span class="muted small" style="font-weight:400">LP2443</span></div>
   <nav id="tabs" role="tablist">
     <button role="tab" data-tab="print" class="on">Print</button>
+    <button role="tab" data-tab="ebay">eBay</button>
     <button role="tab" data-tab="history">History <span id="badge" class="badge" hidden></span></button>
     <button role="tab" data-tab="settings">Settings</button>
     <button role="tab" data-tab="phone">Phone</button>
@@ -103,6 +104,43 @@
       </div>
       <div class="card"><b>Recent</b><div id="recent" class="recent"></div></div>
     </aside>
+  </div>
+</section>
+
+<!-- EBAY CALCULATOR -->
+<section id="tab-ebay" class="tab">
+  <div class="row between"><h2>eBay profit calculator</h2><button id="ebClear" class="ghost">Clear sale</button></div>
+  <div class="cols">
+    <div class="card">
+      <h3>This sale</h3>
+      <div class="ebgrid">
+        <label class="field">Sold for (item price) $<input id="eb_price" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label class="field">Shipping the buyer paid $<input id="eb_ship" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label class="field">Shipping label cost $<input id="eb_label" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label class="field">What I paid for it $<input id="eb_cost" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label class="field">Supplies / other $<input id="eb_other" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label class="field">Buyer's sales tax %<input id="eb_tax" type="number" min="0" step="0.01" inputmode="decimal"></label>
+      </div>
+      <h3 style="margin-top:14px">Fee rates <span class="muted small">(remembered)</span></h3>
+      <div class="ebgrid">
+        <label class="field">Final value fee %<input id="eb_fvf" type="number" min="0" step="0.01"></label>
+        <label class="field">Promoted listing ad rate %<input id="eb_ad" type="number" min="0" step="0.1"></label>
+      </div>
+      <p class="muted small">eBay charges the final value fee on the whole order (item + shipping + sales tax), plus $0.30 per order ($0.40 if the order is over $10). The ad fee is on item + shipping. Some categories use a different rate. Check your category on eBay.</p>
+    </div>
+    <div class="card">
+      <h3>Result</h3>
+      <table class="ebout">
+        <tr><td>Buyer paid (incl. tax)</td><td id="eo_total">–</td></tr>
+        <tr><td>eBay final value fee</td><td id="eo_fvf">–</td></tr>
+        <tr><td>Per-order fee</td><td id="eo_per">–</td></tr>
+        <tr><td>Promoted listing fee</td><td id="eo_ad">–</td></tr>
+        <tr><td>eBay pays out</td><td id="eo_payout">–</td></tr>
+        <tr><td>Label + item + supplies</td><td id="eo_costs">–</td></tr>
+        <tr class="big"><td>Profit</td><td id="eo_profit">–</td></tr>
+        <tr><td>Margin (of item + shipping)</td><td id="eo_margin">–</td></tr>
+      </table>
+    </div>
   </div>
 </section>
 

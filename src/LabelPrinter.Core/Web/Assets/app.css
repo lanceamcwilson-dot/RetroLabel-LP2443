@@ -100,3 +100,12 @@ code{background:var(--chip);padding:0 4px;border-radius:4px}
 .bccheck.ok{background:color-mix(in srgb,var(--ok) 12%,var(--panel));border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
 .bccheck.bad{background:color-mix(in srgb,var(--bad) 12%,var(--panel));border-color:color-mix(in srgb,var(--bad) 45%,var(--line));font-weight:600}
 .bccheck.none{color:var(--muted)}
+
+/* eBay calculator */
+.ebgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 14px}
+.ebgrid input{width:100%}
+.ebout{width:100%;border-collapse:collapse;font-size:15px}
+.ebout td{padding:7px 4px;border-bottom:1px solid var(--line)}
+.ebout td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.ebout tr.big td{font-size:22px;font-weight:700;border-bottom:0;padding-top:12px}
+.ebout .pos{color:var(--ok)} .ebout .neg{color:var(--bad)}
